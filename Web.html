@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>IT Helpdesk System</title>
+    <style>
+        body { font-family: Arial; background:#f4f4f4; padding:20px; }
+        input, select, textarea { width:100%; padding:8px; margin:5px 0; }
+        button { padding:10px; background:blue; color:white; border:none; cursor:pointer; }
+        table { width:100%; margin-top:20px; border-collapse:collapse; }
+        th, td { border:1px solid #ccc; padding:8px; }
+        .hidden { display:none; }
+    </style>
+</head>
+
+<body>
+
+<h2>🔐 Login</h2>
+<div id="loginBox">
+    <input type="text" id="user" placeholder="Username">
+    <input type="password" id="pass" placeholder="Password">
+    <button onclick="login()">Login</button>
+</div>
+
+<div id="app" class="hidden">
+
+<h2>🎫 Ticket System</h2>
+
+<!-- Dashboard -->
+<h3>📊 Dashboard</h3>
+<p>Total: <span id="total"></span> | Open: <span id="open"></span> | Closed: <span id="closed"></span></p>
+
+<!-- Search -->
+<input type="text" id="search" placeholder="Search Ticket ID" onkeyup="renderTable()">
+
+<!-- Form -->
+<form id="ticketForm">
+    <input type="text" id="name" placeholder="User Name" required>
+    <input type="text" id="issue" placeholder="Issue">
+    <select id="priority">
+        <option>Low</option>
+        <option>Medium</option>
+        <option>High</option>
+    </select>
+    <button type="submit">Submit Ticket</button>
+</form>
+
+<!-- Table -->
+<table>
+<thead>
+<tr>
+<th>ID</th><th>Name</th><th>Issue</th><th>Priority</th><th>Status</th><th>Action</th>
+</tr>
+</thead>
+<tbody id="tbody"></tbody>
+</table>
+
+</div>
+
+<script>
+let tickets = JSON.parse(localStorage.getItem("tickets")) || [];
+
+// LOGIN
+function login(){
+    let u = document.getElementById("user").value;
+    let p = document.getElementById("pass").value;
+
+    if(u==="admin" && p==="1234"){
+        document.getElementById("loginBox").style.display="none";
+        document.getElementById("app").classList.remove("hidden");
+        renderTable();
+    } else {
+        alert("Wrong login");
+    }
+}
+
+// SUBMIT
+document.getElementById("ticketForm").addEventListener("submit", function(e){
+    e.preventDefault();
+
+    let ticket = {
+        id:"TKT-"+(tickets.length+1).toString().padStart(4,"0"),
+        name:name.value,
+        issue:issue.value,
+        priority:priority.value,
+        status:"Open"
+    };
+
+    tickets.push(ticket);
+    localStorage.setItem("tickets", JSON.stringify(tickets));
+
+    alert("Thanks, Ticket ID is "+ticket.id);
+    this.reset();
+    renderTable();
+});
+
+// RENDER TABLE + SEARCH
+function renderTable(){
+    let search = document.getElementById("search").value.toLowerCase();
+    let tbody = document.getElementById("tbody");
+    tbody.innerHTML="";
+
+    let open=0, closed=0;
+
+    tickets.forEach((t,i)=>{
+        if(!t.id.toLowerCase().includes(search)) return;
+
+        if(t.status==="Open") open++; else closed++;
+
+        tbody.innerHTML += `
+        <tr>
+            <td>${t.id}</td>
+            <td>${t.name}</td>
+            <td>${t.issue}</td>
+            <td>${t.priority}</td>
+            <td>${t.status}</td>
+            <td>
+                <button onclick="toggleStatus(${i})">Close</button>
+                <button onclick="editTicket(${i})">Edit</button>
+            </td>
+        </tr>`;
+    });
+
+    document.getElementById("total").innerText = tickets.length;
+    document.getElementById("open").innerText = open;
+    document.getElementById("closed").innerText = closed;
+}
+
+// CLOSE / OPEN
+function toggleStatus(i){
+    tickets[i].status = tickets[i].status==="Open" ? "Closed" : "Open";
+    localStorage.setItem("tickets", JSON.stringify(tickets));
+    renderTable();
+}
+
+// EDIT
+function editTicket(i){
+    let newIssue = prompt("Edit Issue:", tickets[i].issue);
+    if(newIssue){
+        tickets[i].issue = newIssue;
+        localStorage.setItem("tickets", JSON.stringify(tickets));
+        renderTable();
+    }
+}
+
+</script>
+
+</body>
+</html>
